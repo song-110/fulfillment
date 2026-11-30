@@ -1,0 +1,128 @@
+# 履约服务工具清单
+
+## 1. 创建运单
+- 接口：POST /api/waybill
+- 用途：支付成功后，根据订单号创建运单
+- 请求体：
+  {
+    "order_id": "ORDER_001"
+  }
+- 返回示例：
+  {
+    "waybill_id": "WB320668",
+    "status": "CREATED",
+    "trace_id": "TRACE_a093469d"
+  }
+
+## 2. 查询轨迹
+- 接口：GET /api/track?waybillId={waybillId}
+- 用途：根据运单号查询物流轨迹
+- 请求示例：/api/track?waybillId=WB320668
+- 返回示例：
+  {
+    "waybill_id": "WB320668",
+    "events": [
+      {
+        "eventTime": "2026-03-13T10:00:00",
+        "status": "CREATED",
+        "desc": "订单已创建，等待揽收"
+      },
+      {
+        "eventTime": "2026-03-13T12:00:00",
+        "status": "IN_TRANSIT",
+        "desc": "包裹已揽收，正在运输中"
+      }
+    ],
+    "trace_id": "TRACE_b2c34e78"
+  }
+
+## 3. 创建工单
+- 接口：POST /api/ticket
+- 用途：异常情况创建工单，转人工处理
+- 请求体：
+  {
+    "order_id": "ORDER_001",
+    "waybill_id": "WB320668",
+    "reason": "地址不全",
+    "detail": "用户只写了北京市，缺少门牌号"
+  }
+- 返回示例：
+  {
+    "ticket_id": "TCK220047",
+    "status": "OPEN",
+    "reason": "地址不全",
+    "trace_id": "TRACE_d5e6f789"
+  }
+
+## 4. 异常触发（智能体专用）
+- 接口：POST /api/exception/trigger
+- 用途：智能体检测到异常时调用，自动创建工单
+- 请求体：
+  {
+    "type": "LOW_CONFIDENCE",
+    "order_id": "ORDER_001",
+    "detail": "识别置信度0.3"
+  }
+- type枚举值：
+  - LOW_CONFIDENCE → 识别不确定
+  - ADDRESS_INCOMPLETE → 地址不全
+  - PAYMENT_FAILED → 支付异常
+  - TRACK_EMPTY → 轨迹异常
+- 返回示例：
+  {
+    "ticket_id": "TCK220047",
+    "reason": "识别不确定",
+    "status": "OPEN",
+    "trace_id": "TRACE_a093469d"
+  }
+
+## 5. 二维码生成
+- 接口：POST /api/qr/generate
+- 用途：根据订单号生成二维码
+- 请求体：
+  {
+    "order_id": "ORDER_001"
+  }
+- 返回示例：
+  {
+    "qr_token": "550e8400-e29b-41d4-a716-446655440000",
+    "qr_url": "https://yourdomain.com/qr/550e...",
+    "expire_at": "2026-03-14T10:00:00",
+    "trace_id": "TRACE_f1e2d3c4"
+  }
+
+## 6. 电子订单查询
+- 接口：GET /api/order/{orderId}/electronic?qrToken={token}
+- 用途：扫码后查询订单电子版
+- 请求示例：/api/order/ORDER_001/electronic?qrToken=550e...
+- 返回示例：
+  {
+    "order_id": "ORDER_001",
+    "order_basic": {
+      "status": "PAID",
+      "created_at": "2026-03-13T10:00:00"
+    },
+    "items": [
+      {
+        "sku": "SKU_001",
+        "name": "智能台灯",
+        "qty": 1,
+        "price": 99.00
+      }
+    ],
+    "payment": {
+      "total": 99.00,
+      "pay_status": "PAID",
+      "paid_at": "2026-03-13T10:05:00"
+    },
+    "waybill": {
+      "waybill_id": "WB320668",
+      "status": "IN_TRANSIT"
+    },
+    "timeline": [
+      {"time": "2026-03-13T10:00:00", "event": "订单创建"},
+      {"time": "2026-03-13T10:05:00", "event": "支付成功"},
+      {"time": "2026-03-13T12:00:00", "event": "包裹已揽收"}
+    ],
+    "trace_id": "TRACE_g5h6i7j8"
+  }

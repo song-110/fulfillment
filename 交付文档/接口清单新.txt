@@ -1,0 +1,20 @@
+# 履约服务接口清单 v2.0
+
+## 识别估价相关
+- POST /api/lamp/identify - 灯具识别
+- POST /api/lamp/estimate - 估价
+- POST /api/lamp/identify-and-estimate - 一站式识别+估价
+
+## 智能问答相关
+- POST /api/qna/ask - 智能问答（带上下文）
+
+## 二维码相关
+- POST /api/qr/generate - 生成二维码
+- GET /api/order/{orderId}/electronic - 电子订单查询
+- GET /api/qr/error - 异常页
+
+## 履约相关
+- POST /api/waybill - 创建运单
+- GET /api/track - 查询轨迹
+- POST /api/ticket - 创建工单
+- POST /api/exception/trigger - 异常触发
